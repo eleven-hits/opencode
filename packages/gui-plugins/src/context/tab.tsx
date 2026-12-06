@@ -16,6 +16,7 @@ import { createKeyed, usePlugin, type MountedSession } from "@opencode/plugin/gu
 import { catalogModel, syncCatalog } from "./catalog"
 import { fetchSessionExport, sessionExportFilename } from "./export"
 import { createSessionContextFormatter } from "./format"
+import { claudeLimits, type LimitWindow } from "./limits"
 import {
   createContextScrollState,
   createSessionExportState,
@@ -183,6 +184,21 @@ export default function SessionContextTab(props: { session: MountedSession }) {
     return c.modelLabel
   })
 
+  // Re-evaluated every 2 minutes so a window that reset drops out and the reset times stay current.
+  const [now, setNow] = createSignal(Date.now())
+  const tick = setInterval(() => setNow(Date.now()), 120_000)
+  onCleanup(() => clearInterval(tick))
+
+  const limits = createMemo(() => claudeLimits(messages(), now()))
+
+  const limit = (window: () => LimitWindow | undefined) => () => {
+    const value = window()
+
+    if (!value) return
+
+    return `${formatter().percent(value.used)} · ${formatter().time(value.resetsAt)}`
+  }
+
   const stats = [
     { label: "stats.session", value: () => info()?.title ?? (props.session.id || "—") },
     { label: "stats.messages", value: () => counts().all.toLocaleString(i18n.locale()) },
@@ -199,6 +215,8 @@ export default function SessionContextTab(props: { session: MountedSession }) {
       value: () =>
         `${formatter().number(context()?.tokens.cache.read)} / ${formatter().number(context()?.tokens.cache.write)}`,
     },
+    { label: "stats.limit5h", value: limit(() => limits()?.fiveHour) },
+    { label: "stats.limit7d", value: limit(() => limits()?.sevenDay) },
     { label: "stats.userMessages", value: () => counts().user.toLocaleString(i18n.locale()) },
     { label: "stats.assistantMessages", value: () => counts().assistant.toLocaleString(i18n.locale()) },
     { label: "stats.totalCost", value: cost },

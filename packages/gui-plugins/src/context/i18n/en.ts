@@ -19,6 +19,8 @@ export default {
   "stats.outputTokens": "Output Tokens",
   "stats.reasoningTokens": "Reasoning Tokens",
   "stats.cacheTokens": "Cache Tokens (read/write)",
+  "stats.limit5h": "5-Hour Limit (used · resets)",
+  "stats.limit7d": "Weekly Limit (used · resets)",
   "stats.userMessages": "User Messages",
   "stats.assistantMessages": "Assistant Messages",
   "stats.totalCost": "Total Cost",
