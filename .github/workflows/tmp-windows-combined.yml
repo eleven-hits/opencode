@@ -1,0 +1,24 @@
+# TEMPORARY, never merge: runs the suites the ci-windows-flakes fixes touch on Windows. Delete the branch when done.
+name: tmp-windows-combined
+on:
+  push:
+    branches: [tmp-windows-combined]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: blacksmith-4vcpu-windows-2025
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+      - uses: ./.github/actions/setup-bun
+      - run: |
+          git config --global user.email "bot@opencode.ai"
+          git config --global user.name "opencode"
+      - run: GITHUB_ACTIONS=false bun turbo test --concurrency=3 --continue=dependencies-successful --filter=@opencode/core --filter=@opencode/tui --filter=@opencode/cli --filter=@opencode/server --filter=@opencode/sdk --filter=@opencode/util
