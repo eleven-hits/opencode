@@ -14,7 +14,7 @@ const info = {
 const claude = (rateLimit?: Step["native"]): Step => ({
   type: "assistant",
   model: { providerID: "claude-agent" },
-  native: rateLimit ? { "claude-agent": { rateLimit } } : undefined,
+  native: rateLimit ? { rateLimit } : undefined,
 })
 
 describe("claudeLimits", () => {
@@ -22,6 +22,26 @@ describe("claudeLimits", () => {
     expect(claudeLimits([claude(info)], now)).toEqual({
       fiveHour: { used: 5, resetsAt: now + 3_600_000 },
       sevenDay: { used: 40, resetsAt: now + 86_400_000 },
+    })
+  })
+
+  // Captured from a real Claude Agent step stored by the server.
+  test("reads the rate limit as the server stores it", () => {
+    const stored = {
+      status: "allowed",
+      resetsAt: 1796602200,
+      rateLimitType: "five_hour",
+      overageStatus: "rejected",
+      isUsingOverage: false,
+      unifiedWindows: {
+        five_hour: { utilization: 0.06, resetsAt: 1796602200, status: "allowed" },
+        seven_day: { utilization: 0.01, resetsAt: 1796756400, status: "allowed" },
+      },
+    }
+
+    expect(claudeLimits([claude(stored)], 1796586547090)).toEqual({
+      fiveHour: { used: 6, resetsAt: 1796602200000 },
+      sevenDay: { used: 1, resetsAt: 1796756400000 },
     })
   })
 
@@ -35,7 +55,7 @@ describe("claudeLimits", () => {
   })
 
   test("is undefined for other providers and steps without limits", () => {
-    const other: Step = { type: "assistant", model: { providerID: "openai" }, native: { "claude-agent": { rateLimit: info } } }
+    const other: Step = { type: "assistant", model: { providerID: "openai" }, native: { rateLimit: info } }
 
     expect(claudeLimits([other], now)).toBeUndefined()
     expect(claudeLimits([claude()], now)).toBeUndefined()

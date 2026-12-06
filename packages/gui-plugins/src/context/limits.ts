@@ -16,7 +16,8 @@ const RateLimit = Schema.Struct({
   ),
 })
 
-const Native = Schema.Struct({ "claude-agent": Schema.Struct({ rateLimit: RateLimit }) })
+// The provider's metadata is stored on the step as is, so the rate limit sits directly under `native`.
+const Native = Schema.Struct({ rateLimit: RateLimit })
 
 const decodeNative = Schema.decodeUnknownOption(Native)
 
@@ -52,7 +53,7 @@ export function claudeLimits(messages: ReadonlyArray<Step>, now: number): Claude
 
     if (Option.isNone(native)) continue
 
-    const info = native.value["claude-agent"].rateLimit
+    const info = native.value.rateLimit
     const fiveHour = window(info, "five_hour", now)
     const sevenDay = window(info, "seven_day", now)
 
